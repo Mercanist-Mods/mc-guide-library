@@ -1,0 +1,10 @@
+{
+  "key.guidelibrary.open": "Open Guide Library",
+  "key.categories.guidelibrary": "Guide Library",
+  "guidelibrary.screen.title": "Guide Library",
+  "guidelibrary.screen.search": "Search books...",
+  "guidelibrary.screen.empty": "No guide books found.",
+  "guidelibrary.screen.count": "%s books",
+  "guidelibrary.button.tooltip": "Guide Library (G)",
+  "guidelibrary.open_failed": "Could not open %s"
+}
