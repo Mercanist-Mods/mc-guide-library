@@ -58,10 +58,8 @@ public final class GuideLibrary {
         var screen = event.getScreen();
         int x = screen.width - 24;
         int y = 4;
-        Button button = Button.builder(Component.literal("📖"), b -> Minecraft.getInstance().setScreen(new GuideLibraryScreen(screen)))
-                .bounds(x, y, 20, 20)
-                .tooltip(Tooltip.create(Component.translatable("guidelibrary.button.tooltip")))
-                .build();
+        BookButton button = new BookButton(x, y, b -> Minecraft.getInstance().setScreen(new GuideLibraryScreen(screen)));
+        button.setTooltip(Tooltip.create(Component.translatable("guidelibrary.button.tooltip")));
         event.addListener(button);
     }
 }
