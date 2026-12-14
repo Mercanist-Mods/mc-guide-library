@@ -6,7 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -28,14 +28,14 @@ public final class PatchouliProvider implements GuideProvider {
 
         Class<?> apiClass = Class.forName("vazkii.patchouli.api.PatchouliAPI$IPatchouliAPI");
         Object api = Class.forName("vazkii.patchouli.api.PatchouliAPI").getMethod("get").invoke(null);
-        Method openBook = apiClass.getMethod("openBookGUI", ResourceLocation.class);
+        Method openBook = apiClass.getMethod("openBookGUI", Identifier.class);
 
         Class<?> bookClass = Class.forName("vazkii.patchouli.common.book.Book");
         Method getBookItem = bookClass.getMethod("getBookItem");
 
         List<GuideEntry> out = new ArrayList<>();
         for (Map.Entry<?, ?> e : books.entrySet()) {
-            ResourceLocation id = (ResourceLocation) e.getKey();
+            Identifier id = (Identifier) e.getKey();
             Object book = e.getValue();
             String nameKey = (String) bookClass.getField("name").get(book);
 

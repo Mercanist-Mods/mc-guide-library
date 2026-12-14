@@ -7,7 +7,7 @@ import java.util.Collection;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -26,13 +26,13 @@ public final class GuideMeProvider implements GuideProvider {
         }
         Class<?> guides = Class.forName("guideme.Guides");
         Collection<?> all = (Collection<?>) guides.getMethod("getAll").invoke(null);
-        Method createItem = guides.getMethod("createGuideItem", ResourceLocation.class);
+        Method createItem = guides.getMethod("createGuideItem", Identifier.class);
         Method getId = Class.forName("guideme.Guide").getMethod("getId");
-        Method openGuide = Class.forName("guideme.GuidesCommon").getMethod("openGuide", Player.class, ResourceLocation.class);
+        Method openGuide = Class.forName("guideme.GuidesCommon").getMethod("openGuide", Player.class, Identifier.class);
 
         List<GuideEntry> out = new ArrayList<>();
         for (Object guide : all) {
-            ResourceLocation id = (ResourceLocation) getId.invoke(guide);
+            Identifier id = (Identifier) getId.invoke(guide);
             ItemStack icon;
             try {
                 icon = (ItemStack) createItem.invoke(null, id);

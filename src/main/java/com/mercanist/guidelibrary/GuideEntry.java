@@ -1,7 +1,7 @@
 package com.mercanist.guidelibrary;
 
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -14,7 +14,7 @@ import net.minecraft.world.item.ItemStack;
  * @param icon   item shown next to the name
  * @param opener opens the book; called on the client thread
  */
-public record GuideEntry(ResourceLocation id, Component name, String modName, String system, ItemStack icon, Runnable opener) {
+public record GuideEntry(Identifier id, Component name, String modName, String system, ItemStack icon, Runnable opener) {
     public String searchText() {
         return (name.getString() + " " + modName + " " + id + " " + system).toLowerCase(java.util.Locale.ROOT);
     }

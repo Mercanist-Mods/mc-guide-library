@@ -6,7 +6,9 @@ import java.util.List;
 import java.util.Locale;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -81,9 +83,9 @@ public class GuideLibraryScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.render(g, mouseX, mouseY, partialTick);
-        g.drawCenteredString(font, title, width / 2, 6, 0xFFFFFF);
+    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(g, mouseX, mouseY, partialTick);
+        g.centeredText(font, title, width / 2, 6, 0xFFFFFFFF);
 
         int left = listLeft();
         int top = LIST_TOP;
@@ -91,7 +93,7 @@ public class GuideLibraryScreen extends Screen {
         g.fill(left - 2, top - 2, left + LIST_WIDTH + 2, bottom + 2, 0x80000000);
 
         if (shown.isEmpty()) {
-            g.drawCenteredString(font, Component.translatable("guidelibrary.screen.empty"), width / 2, top + 10, 0xAAAAAA);
+            g.centeredText(font, Component.translatable("guidelibrary.screen.empty"), width / 2, top + 10, 0xFFAAAAAA);
         }
 
         GuideEntry hovered = entryAt(mouseX, mouseY);
@@ -106,9 +108,9 @@ public class GuideLibraryScreen extends Screen {
             if (e == hovered) {
                 g.fill(left, y, left + LIST_WIDTH, y + ROW_HEIGHT, 0x40FFFFFF);
             }
-            g.renderItem(e.icon(), left + 3, y + 3);
-            g.drawString(font, font.plainSubstrByWidth(e.name().getString(), LIST_WIDTH - 30), left + 24, y + 2, 0xFFFFFF);
-            g.drawString(font, e.modName() + " · " + e.system(), left + 24, y + 12, 0x888888);
+            g.item(e.icon(), left + 3, y + 3);
+            g.text(font, font.plainSubstrByWidth(e.name().getString(), LIST_WIDTH - 30), left + 24, y + 2, 0xFFFFFFFF);
+            g.text(font, e.modName() + " · " + e.system(), left + 24, y + 12, 0xFF888888);
         }
         g.disableScissor();
 
@@ -123,10 +125,10 @@ public class GuideLibraryScreen extends Screen {
 
         Component footer = status != null ? status
                 : Component.translatable("guidelibrary.screen.count", shown.size());
-        g.drawCenteredString(font, footer, width / 2, height - 16, status != null ? 0xFF5555 : 0xAAAAAA);
+        g.centeredText(font, footer, width / 2, height - 16, status != null ? 0xFFFF5555 : 0xFFAAAAAA);
 
         if (hovered != null) {
-            g.renderTooltip(font, Component.literal(hovered.id().toString()).withStyle(ChatFormatting.GRAY), mouseX, mouseY);
+            g.setTooltipForNextFrame(font, Component.literal(hovered.id().toString()).withStyle(ChatFormatting.GRAY), mouseX, mouseY);
         }
     }
 
@@ -137,12 +139,12 @@ public class GuideLibraryScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (super.mouseClicked(mouseX, mouseY, button)) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (super.mouseClicked(event, doubleClick)) {
             return true;
         }
-        GuideEntry e = entryAt(mouseX, mouseY);
-        if (e != null && button == 0) {
+        GuideEntry e = entryAt(event.x(), event.y());
+        if (e != null && event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             open(e);
             return true;
         }
@@ -150,12 +152,12 @@ public class GuideLibraryScreen extends Screen {
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if ((keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) && !shown.isEmpty()) {
+    public boolean keyPressed(KeyEvent event) {
+        if ((event.key() == GLFW.GLFW_KEY_ENTER || event.key() == GLFW.GLFW_KEY_KP_ENTER) && !shown.isEmpty()) {
             open(shown.get(0));
             return true;
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(event);
     }
 
     private void open(GuideEntry e) {

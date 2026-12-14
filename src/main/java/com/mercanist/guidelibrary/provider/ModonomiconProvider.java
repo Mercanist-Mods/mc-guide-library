@@ -6,7 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -31,13 +31,13 @@ public final class ModonomiconProvider implements GuideProvider {
 
         Class<?> guiManagerClass = Class.forName("com.klikli_dev.modonomicon.client.gui.BookGuiManager");
         Class<?> addressClass = Class.forName("com.klikli_dev.modonomicon.client.gui.book.BookAddress");
-        Method defaultFor = addressClass.getMethod("defaultFor", ResourceLocation.class);
+        Method defaultFor = addressClass.getMethod("defaultFor", Identifier.class);
         Method openBook = guiManagerClass.getMethod("openBook", addressClass);
         Method getGuiManager = guiManagerClass.getMethod("get");
 
         List<GuideEntry> out = new ArrayList<>();
         for (Map.Entry<?, ?> e : books.entrySet()) {
-            ResourceLocation id = (ResourceLocation) e.getKey();
+            Identifier id = (Identifier) e.getKey();
             String nameKey = (String) getName.invoke(e.getValue());
             out.add(new GuideEntry(id, Component.translatable(nameKey), Mods.displayName(id.getNamespace()), name(),
                     new ItemStack(Items.ENCHANTED_BOOK), () -> {

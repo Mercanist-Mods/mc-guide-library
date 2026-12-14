@@ -3,10 +3,9 @@ package com.mercanist.guidelibrary;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
-import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
@@ -24,12 +23,15 @@ public final class GuideLibrary {
     public static final String MOD_ID = "guidelibrary";
     public static final Logger LOGGER = LoggerFactory.getLogger("Guide Library");
 
+    public static final KeyMapping.Category KEY_CATEGORY =
+            new KeyMapping.Category(Identifier.fromNamespaceAndPath(MOD_ID, "main"));
+
     public static final KeyMapping OPEN_KEY = new KeyMapping(
             "key.guidelibrary.open",
             KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_G,
-            "key.categories.guidelibrary");
+            KEY_CATEGORY);
 
     public GuideLibrary(IEventBus modBus) {
         modBus.addListener(GuideLibrary::registerKeys);
@@ -38,6 +40,7 @@ public final class GuideLibrary {
     }
 
     private static void registerKeys(RegisterKeyMappingsEvent event) {
+        event.registerCategory(KEY_CATEGORY);
         event.register(OPEN_KEY);
     }
 
@@ -58,8 +61,6 @@ public final class GuideLibrary {
         var screen = event.getScreen();
         int x = screen.width - 24;
         int y = 4;
-        BookButton button = new BookButton(x, y, b -> Minecraft.getInstance().setScreen(new GuideLibraryScreen(screen)));
-        button.setTooltip(Tooltip.create(Component.translatable("guidelibrary.button.tooltip")));
-        event.addListener(button);
+        event.addListener(BookButton.create(x, y, b -> Minecraft.getInstance().setScreen(new GuideLibraryScreen(screen))));
     }
 }
