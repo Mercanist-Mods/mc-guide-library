@@ -5,6 +5,6 @@
   "guidelibrary.screen.search": "Search books...",
   "guidelibrary.screen.empty": "No guide books found.",
   "guidelibrary.screen.count": "%s books",
-  "guidelibrary.button.tooltip": "Guide Library (G)",
+  "guidelibrary.button.tooltip": "Guide Library (%s)",
   "guidelibrary.open_failed": "Could not open %s"
 }
