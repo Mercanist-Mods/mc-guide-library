@@ -3,7 +3,6 @@ package com.mercanist.guidelibrary;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.resources.Identifier;
 import net.neoforged.api.distmarker.Dist;
@@ -30,7 +29,7 @@ public final class GuideLibrary {
             "key.guidelibrary.open",
             KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_G,
+            GLFW.GLFW_KEY_RIGHT_BRACKET,
             KEY_CATEGORY);
 
     public GuideLibrary(IEventBus modBus) {
@@ -53,14 +52,12 @@ public final class GuideLibrary {
         }
     }
 
-    /** Adds a small book button to the top right of the survival and creative inventory. */
+    /** Adds the Guide Library tab to the top edge of the survival inventory. */
     private static void onScreenInit(ScreenEvent.Init.Post event) {
-        if (!(event.getScreen() instanceof InventoryScreen) && !(event.getScreen() instanceof CreativeModeInventoryScreen)) {
+        if (!(event.getScreen() instanceof InventoryScreen screen)) {
             return;
         }
-        var screen = event.getScreen();
-        int x = screen.width - 24;
-        int y = 4;
-        event.addListener(BookButton.create(x, y, b -> Minecraft.getInstance().setScreen(new GuideLibraryScreen(screen))));
+        event.addListener(InventoryTab.create(screen, OPEN_KEY.getTranslatedKeyMessage(),
+                b -> Minecraft.getInstance().setScreen(new GuideLibraryScreen(screen))));
     }
 }
