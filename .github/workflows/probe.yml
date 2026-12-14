@@ -1,0 +1,37 @@
+name: Probe APIs (temporary)
+on:
+  push:
+    branches: [claude/project-thread-6tny19]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - name: Versions
+        run: |
+          echo "== neoforge 26.1.2 versions"; curl -s https://maven.neoforged.net/releases/net/neoforged/neoforge/maven-metadata.xml | grep -o '<version>26\.1[^<]*' | tail -40
+          echo "== moddev"; curl -s https://maven.neoforged.net/releases/net/neoforged/moddev/net.neoforged.moddev.gradle.plugin/maven-metadata.xml | grep -o '<version>[^<]*' | tail -8
+      - name: Mod jars
+        run: |
+          mkdir mods && cd mods
+          for p in patchouli modonomicon guideme; do
+            url=$(curl -s "https://api.modrinth.com/v2/project/$p/version?loaders=%5B%22neoforge%22%5D&game_versions=%5B%2226.1.2%22%5D" | python3 -c 'import sys,json; v=json.load(sys.stdin); print(v[0]["files"][0]["url"] if v else "")')
+            if [ -z "$url" ]; then url=$(curl -s "https://api.modrinth.com/v2/project/$p/version?loaders=%5B%22neoforge%22%5D&game_versions=%5B%2226.1%22%5D" | python3 -c 'import sys,json; v=json.load(sys.stdin); print(v[0]["files"][0]["url"] if v else "")'); fi
+            echo "$p -> $url"; [ -n "$url" ] && curl -sL -o "$p.jar" "$url"
+          done
+          ls -la
+      - name: Dump mod classes
+        run: |
+          cd mods
+          dump() { jar=$1; shift; for c in "$@"; do echo "##### $c"; javap -cp "$jar" -public "$c" 2>&1; done; }
+          dump patchouli.jar vazkii.patchouli.common.book.BookRegistry vazkii.patchouli.common.book.Book 'vazkii.patchouli.api.PatchouliAPI' 'vazkii.patchouli.api.PatchouliAPI$IPatchouliAPI' > ../probe.txt
+          dump modonomicon.jar com.klikli_dev.modonomicon.data.BookDataManager com.klikli_dev.modonomicon.book.Book com.klikli_dev.modonomicon.client.gui.BookGuiManager com.klikli_dev.modonomicon.client.gui.book.BookAddress >> ../probe.txt
+          dump guideme.jar guideme.Guides guideme.Guide guideme.GuidesCommon >> ../probe.txt
+          for j in *.jar; do echo "== $j"; unzip -p $j META-INF/neoforge.mods.toml | grep -iE 'version|modId' | head -20; done >> ../probe.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: probe
+          path: probe.txt
