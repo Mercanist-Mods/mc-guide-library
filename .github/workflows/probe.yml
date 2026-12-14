@@ -1,0 +1,26 @@
+name: Probe APIs (temporary)
+on:
+  push:
+    branches: [claude/project-thread-6tny19]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - name: Probe
+        run: |
+          mkdir mods && cd mods
+          for p in cyclops-core evilcraft integrated-dynamics; do
+            url=$(curl -s "https://api.modrinth.com/v2/project/$p/version?loaders=%5B%22neoforge%22%5D&game_versions=%5B%2226.1.2%22%5D" | python3 -c 'import sys,json; v=json.load(sys.stdin); print(v[0]["files"][0]["url"] if v else "")')
+            echo "$p -> $url"; [ -n "$url" ] && curl -sL -o "$p.jar" "$url"
+          done
+          ls -la
+          unzip -l cyclops-core.jar | grep -i infobook | awk '{print $4}' | grep -v '\$' | head -80
+          for c in $(unzip -l cyclops-core.jar | grep -oE 'org/cyclops/cyclopscore/infobook/[A-Za-z]*\.class|org/cyclops/cyclopscore/client/gui/screen/[A-Za-z]*\.class' | sed 's/\.class//; s#/#.#g'); do echo "##### $c"; javap -cp cyclops-core.jar -public "$c" 2>&1 | grep -v '^Compiled' ; done
+          for j in evilcraft integrated-dynamics; do echo "== $j"; unzip -l $j.jar | grep -iE 'infobook|InfoBook' | awk '{print $4}' | head -20; done
+          unzip -l evilcraft.jar | grep -oE 'org/cyclops/evilcraft/[A-Za-z/]*InfoBook[A-Za-z]*\.class' | sed 's/\.class//; s#/#.#g' | while read c; do echo "##### $c"; javap -cp evilcraft.jar:cyclops-core.jar -public "$c" 2>&1 | grep -v '^Compiled'; done
+          unzip -l evilcraft.jar | grep -oE 'org/cyclops/evilcraft/item/ItemOriginsOfDarkness[A-Za-z]*\.class' | sed 's/\.class//; s#/#.#g' | while read c; do echo "##### $c"; javap -cp evilcraft.jar:cyclops-core.jar -p "$c" 2>&1 | grep -v '^Compiled'; done
+          unzip -l cyclops-core.jar | grep -oE 'org/cyclops/cyclopscore/item/ItemGui[A-Za-z]*\.class|org/cyclops/cyclopscore/infobook/IInfoBookRegistry\.class|org/cyclops/cyclopscore/infobook/InfoBookRegistry\.class|org/cyclops/cyclopscore/CyclopsCore\.class' | sed 's/\.class//; s#/#.#g' | while read c; do echo "##### P $c"; javap -cp cyclops-core.jar -p "$c" 2>&1 | grep -v '^Compiled'; done
