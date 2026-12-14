@@ -31,7 +31,18 @@ jobs:
           dump modonomicon.jar com.klikli_dev.modonomicon.data.BookDataManager com.klikli_dev.modonomicon.book.Book com.klikli_dev.modonomicon.client.gui.BookGuiManager com.klikli_dev.modonomicon.client.gui.book.BookAddress >> ../probe.txt
           dump guideme.jar guideme.Guides guideme.Guide guideme.GuidesCommon >> ../probe.txt
           for j in *.jar; do echo "== $j"; unzip -p $j META-INF/neoforge.mods.toml | grep -iE 'version|modId' | head -20; done >> ../probe.txt
-      - uses: actions/upload-artifact@v4
+      - run: cat probe.txt
+      - uses: actions/checkout@v4
         with:
-          name: probe
-          path: probe.txt
+          path: src
+      - uses: gradle/actions/setup-gradle@v4
+      - name: MC classes
+        working-directory: src
+        run: |
+          ./gradlew createMinecraftArtifacts --no-daemon -q || true
+          find build -name '*.jar' | head
+          jar=$(find build/moddev -name 'neoforge-*.jar' ! -name '*sources*' | head -1); echo "jar=$jar"
+          for c in net.minecraft.client.KeyMapping 'net.minecraft.client.KeyMapping$Category' net.minecraft.client.gui.components.Button net.minecraft.client.gui.components.AbstractButton net.minecraft.client.gui.components.AbstractWidget net.minecraft.client.gui.components.EditBox net.minecraft.client.gui.screens.Screen net.minecraft.client.gui.components.events.ContainerEventHandler net.minecraft.client.gui.components.events.GuiEventListener net.minecraft.resources.Identifier net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent net.neoforged.neoforge.client.event.ScreenEvent\$Init\$Post net.minecraft.client.input.KeyEvent net.minecraft.client.input.MouseButtonEvent; do echo "##### $c"; javap -cp "$jar" -public "$c" 2>&1; done
+          echo "##### GuiGraphics*"; unzip -l "$jar" | grep -E 'client/gui/GuiGraphics' 
+          for c in $(unzip -l "$jar" | grep -oE 'net/minecraft/client/gui/GuiGraphics[A-Za-z]*\.class' | sed 's/\.class//; s#/#.#g'); do echo "##### $c"; javap -cp "$jar" -public "$c"; done
+          ./gradlew build --no-daemon 2>&1 | grep -E 'error|warning:|BUILD' | head -80
