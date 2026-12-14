@@ -29,3 +29,10 @@ jobs:
         run: |
           gh release delete latest --yes --cleanup-tag || true
           gh release create latest build/libs/*.jar --title "Latest build" --notes "Built from ${GITHUB_SHA}"
+      - name: Publish branch builds as the "preview" pre-release
+        if: github.ref != 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete preview --yes --cleanup-tag || true
+          gh release create preview build/libs/*.jar --prerelease --target "${GITHUB_SHA}" --title "Preview build (${GITHUB_REF_NAME})" --notes "Built from ${GITHUB_SHA} on ${GITHUB_REF_NAME}"
