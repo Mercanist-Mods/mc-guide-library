@@ -1,6 +1,6 @@
 {
   "key.guidelibrary.open": "Open Guide Library",
-  "key.categories.guidelibrary": "Guide Library",
+  "key.category.guidelibrary.main": "Guide Library",
   "guidelibrary.screen.title": "Guide Library",
   "guidelibrary.screen.search": "Search books...",
   "guidelibrary.screen.empty": "No guide books found.",

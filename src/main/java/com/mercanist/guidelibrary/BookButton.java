@@ -1,7 +1,8 @@
 package com.mercanist.guidelibrary;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -10,17 +11,21 @@ import net.minecraft.world.item.Items;
 public class BookButton extends Button {
     private static final ItemStack ICON = new ItemStack(Items.BOOK);
 
-    public BookButton(int x, int y, OnPress onPress) {
-        super(x, y, 20, 20, Component.translatable("guidelibrary.screen.title"), onPress, DEFAULT_NARRATION);
+    private BookButton(Builder builder) {
+        super(builder);
+    }
+
+    public static Button create(int x, int y, OnPress onPress) {
+        return Button.builder(Component.translatable("guidelibrary.screen.title"), onPress)
+                .bounds(x, y, 20, 20)
+                .tooltip(Tooltip.create(Component.translatable("guidelibrary.button.tooltip")))
+                .build(BookButton::new);
     }
 
     @Override
-    protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        // Draw the normal button background without its label, then the book on top.
-        Component label = getMessage();
-        setMessage(Component.empty());
-        super.renderWidget(graphics, mouseX, mouseY, partialTick);
-        setMessage(label);
-        graphics.renderItem(ICON, getX() + 2, getY() + 2);
+    protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        // The normal button background without a label, then the book on top.
+        extractDefaultSprite(graphics);
+        graphics.item(ICON, getX() + 2, getY() + 2);
     }
 }
