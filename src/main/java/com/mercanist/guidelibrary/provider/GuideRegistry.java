@@ -11,7 +11,8 @@ public final class GuideRegistry {
     private static final List<GuideProvider> PROVIDERS = List.of(
             new PatchouliProvider(),
             new ModonomiconProvider(),
-            new GuideMeProvider());
+            new GuideMeProvider(),
+            new CyclopsInfoBookProvider());
 
     private GuideRegistry() {
     }
