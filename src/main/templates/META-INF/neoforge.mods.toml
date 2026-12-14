@@ -1,11 +1,14 @@
 modLoader="javafml"
 loaderVersion="${loader_version_range}"
 license="${mod_license}"
+issueTrackerURL="https://github.com/Mercanist-Mods/mc-guide-library/issues"
 
 [[mods]]
 modId="${mod_id}"
 version="${mod_version}"
 displayName="${mod_name}"
+logoFile="guidelibrary.png"
+displayURL="https://github.com/Mercanist-Mods/mc-guide-library"
 authors="${mod_authors}"
 displayTest="IGNORE_ALL_VERSION"
 description='''${mod_description}'''

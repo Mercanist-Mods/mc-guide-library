@@ -1,0 +1,123 @@
+name: Release
+
+# Runs when a GitHub release is published (for example tag v1.3.0).
+# Builds the jar, attaches it to the release, then uploads it to CurseForge
+# and Modrinth. Each upload is skipped when its token secret is not set.
+#
+# Repository settings it reads:
+#   secrets.CURSEFORGE_TOKEN   API token from authors.curseforge.com > API Tokens
+#   vars.CURSEFORGE_PROJECT_ID numeric Project ID from the CurseForge project page
+#   secrets.MODRINTH_TOKEN     personal access token with the "Create versions" scope
+#   vars.MODRINTH_PROJECT_ID   project ID from the Modrinth project page (three-dot menu > Copy ID)
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to publish again (for example v1.3.0)
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  TAG: ${{ github.event.release.tag_name || inputs.tag }}
+  CF_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+  MR_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Read version info
+        id: info
+        run: |
+          prop() { grep "^$1=" gradle.properties | cut -d= -f2-; }
+          version=$(prop mod_version)
+          if [ "v$version" != "$TAG" ] && [ "$version" != "$TAG" ]; then
+            echo "::error::Tag $TAG does not match mod_version=$version in gradle.properties"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "mc=$(prop minecraft_version)" >> "$GITHUB_OUTPUT"
+          echo "jar=build/libs/$(prop mod_id)-$version.jar" >> "$GITHUB_OUTPUT"
+          # Changelog: the release notes, or else this version's section of CHANGELOG.md.
+          gh release view "$TAG" --json body --jq .body > changelog.md || true
+          if [ ! -s changelog.md ]; then
+            awk -v v="## $version" '$0==v{f=1;next} /^## /{f=0} f' CHANGELOG.md > changelog.md
+          fi
+          cat changelog.md
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - run: ./gradlew build --no-daemon
+
+      - name: Attach jar to the GitHub release
+        run: gh release upload "$TAG" "${{ steps.info.outputs.jar }}" --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Upload to CurseForge
+        if: env.CF_TOKEN != ''
+        env:
+          CF_PROJECT: ${{ vars.CURSEFORGE_PROJECT_ID }}
+          MC: ${{ steps.info.outputs.mc }}
+          VERSION: ${{ steps.info.outputs.version }}
+          JAR: ${{ steps.info.outputs.jar }}
+        run: |
+          set -euo pipefail
+          api=https://minecraft.curseforge.com/api
+          curl -sSf -H "X-Api-Token: $CF_TOKEN" "$api/game/version-types" > types.json
+          curl -sSf -H "X-Api-Token: $CF_TOKEN" "$api/game/versions" > versions.json
+          # Minecraft version, loader, environment and Java tags, each looked up by name within its type.
+          ids=$(jq -c --arg mc "$MC" --slurpfile t types.json '
+            ($t[0] | map({key: (.id|tostring), value: .slug}) | from_entries) as $slug
+            | map(. + {type: ($slug[.gameVersionTypeID|tostring] // "")})
+            | [ (map(select((.type|startswith("minecraft-")) and .name == $mc)) | first | .id),
+                (map(select(.type == "modloader"   and .name == "NeoForge")) | first | .id),
+                (map(select(.type == "environment" and .name == "Client"))   | first | .id),
+                (map(select(.type == "java"        and .name == "Java 25"))  | first | .id) ]' versions.json)
+          echo "CurseForge game version ids: $ids"
+          if echo "$ids" | jq -e '.[0] == null or .[1] == null' > /dev/null; then
+            echo "::error::CurseForge does not list Minecraft $MC or NeoForge yet"; exit 1
+          fi
+          jq -n --rawfile log changelog.md --arg name "Guide Library $VERSION" --argjson ids "$ids" '{
+            changelog: $log, changelogType: "markdown", displayName: $name, releaseType: "release",
+            gameVersions: ($ids | map(select(. != null))),
+            relations: { projects: [
+              {slug: "patchouli",   type: "optionalDependency"},
+              {slug: "modonomicon", type: "optionalDependency"},
+              {slug: "guideme",     type: "optionalDependency"},
+              {slug: "cyclops-core", type: "optionalDependency"} ] } }' > cf.json
+          curl -sS --fail-with-body -H "X-Api-Token: $CF_TOKEN" \
+            -F "metadata=<cf.json;type=application/json" -F "file=@$JAR" \
+            "$api/projects/$CF_PROJECT/upload-file"
+
+      - name: Upload to Modrinth
+        if: env.MR_TOKEN != ''
+        env:
+          MR_PROJECT: ${{ vars.MODRINTH_PROJECT_ID }}
+          MC: ${{ steps.info.outputs.mc }}
+          VERSION: ${{ steps.info.outputs.version }}
+          JAR: ${{ steps.info.outputs.jar }}
+        run: |
+          set -euo pipefail
+          jq -n --rawfile log changelog.md --arg p "$MR_PROJECT" --arg v "$VERSION" --arg mc "$MC" '{
+            project_id: $p, name: ("Guide Library " + $v), version_number: $v, changelog: $log,
+            game_versions: [$mc], loaders: ["neoforge"], version_type: "release",
+            featured: true, dependencies: [], file_parts: ["file"], primary_file: "file" }' > mr.json
+          curl -sS --fail-with-body -H "Authorization: $MR_TOKEN" \
+            -H "User-Agent: ${{ github.repository }}/$VERSION (github-actions)" \
+            -F "data=<mr.json;type=application/json" -F "file=@$JAR" \
+            https://api.modrinth.com/v2/version
