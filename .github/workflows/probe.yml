@@ -10,28 +10,6 @@ jobs:
         with:
           distribution: temurin
           java-version: 25
-      - name: Versions
-        run: |
-          echo "== neoforge 26.1.2 versions"; curl -s https://maven.neoforged.net/releases/net/neoforged/neoforge/maven-metadata.xml | grep -o '<version>26\.1[^<]*' | tail -40
-          echo "== moddev"; curl -s https://maven.neoforged.net/releases/net/neoforged/moddev/net.neoforged.moddev.gradle.plugin/maven-metadata.xml | grep -o '<version>[^<]*' | tail -8
-      - name: Mod jars
-        run: |
-          mkdir mods && cd mods
-          for p in patchouli modonomicon guideme; do
-            url=$(curl -s "https://api.modrinth.com/v2/project/$p/version?loaders=%5B%22neoforge%22%5D&game_versions=%5B%2226.1.2%22%5D" | python3 -c 'import sys,json; v=json.load(sys.stdin); print(v[0]["files"][0]["url"] if v else "")')
-            if [ -z "$url" ]; then url=$(curl -s "https://api.modrinth.com/v2/project/$p/version?loaders=%5B%22neoforge%22%5D&game_versions=%5B%2226.1%22%5D" | python3 -c 'import sys,json; v=json.load(sys.stdin); print(v[0]["files"][0]["url"] if v else "")'); fi
-            echo "$p -> $url"; [ -n "$url" ] && curl -sL -o "$p.jar" "$url"
-          done
-          ls -la
-      - name: Dump mod classes
-        run: |
-          cd mods
-          dump() { jar=$1; shift; for c in "$@"; do echo "##### $c"; javap -cp "$jar" -public "$c" 2>&1; done; }
-          dump patchouli.jar vazkii.patchouli.common.book.BookRegistry vazkii.patchouli.common.book.Book 'vazkii.patchouli.api.PatchouliAPI' 'vazkii.patchouli.api.PatchouliAPI$IPatchouliAPI' > ../probe.txt
-          dump modonomicon.jar com.klikli_dev.modonomicon.data.BookDataManager com.klikli_dev.modonomicon.book.Book com.klikli_dev.modonomicon.client.gui.BookGuiManager com.klikli_dev.modonomicon.client.gui.book.BookAddress >> ../probe.txt
-          dump guideme.jar guideme.Guides guideme.Guide guideme.GuidesCommon >> ../probe.txt
-          for j in *.jar; do echo "== $j"; unzip -p $j META-INF/neoforge.mods.toml | grep -iE 'version|modId' | head -20; done >> ../probe.txt
-      - run: cat probe.txt
       - uses: actions/checkout@v4
         with:
           path: src
@@ -41,8 +19,8 @@ jobs:
         run: |
           ./gradlew createMinecraftArtifacts --no-daemon -q || true
           find build -name '*.jar' | head
-          jar=$(find build/moddev -name 'neoforge-*.jar' ! -name '*sources*' | head -1); echo "jar=$jar"
-          for c in net.minecraft.client.KeyMapping 'net.minecraft.client.KeyMapping$Category' net.minecraft.client.gui.components.Button net.minecraft.client.gui.components.AbstractButton net.minecraft.client.gui.components.AbstractWidget net.minecraft.client.gui.components.EditBox net.minecraft.client.gui.screens.Screen net.minecraft.client.gui.components.events.ContainerEventHandler net.minecraft.client.gui.components.events.GuiEventListener net.minecraft.resources.Identifier net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent net.neoforged.neoforge.client.event.ScreenEvent\$Init\$Post net.minecraft.client.input.KeyEvent net.minecraft.client.input.MouseButtonEvent; do echo "##### $c"; javap -cp "$jar" -public "$c" 2>&1; done
+          jar=$(find build/moddev -name 'minecraft-patched-*.jar' ! -name '*sources*' | head -1); echo "jar=$jar"
+          for c in net.minecraft.client.KeyMapping 'net.minecraft.client.KeyMapping$Category' net.minecraft.client.gui.components.Button net.minecraft.client.gui.components.AbstractButton net.minecraft.client.gui.components.AbstractWidget net.minecraft.client.gui.components.EditBox net.minecraft.client.gui.screens.Screen net.minecraft.client.gui.components.events.ContainerEventHandler net.minecraft.client.gui.components.events.GuiEventListener net.minecraft.resources.Identifier net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent net.neoforged.neoforge.client.event.ScreenEvent\$Init\$Post net.minecraft.client.input.KeyEvent net.minecraft.client.input.MouseButtonEvent; do echo "##### $c"; javap -cp "$jar" -public "$c" 2>&1 || true; done
           echo "##### GuiGraphics*"; unzip -l "$jar" | grep -E 'client/gui/GuiGraphics' 
           for c in $(unzip -l "$jar" | grep -oE 'net/minecraft/client/gui/GuiGraphics[A-Za-z]*\.class' | sed 's/\.class//; s#/#.#g'); do echo "##### $c"; javap -cp "$jar" -public "$c"; done
-          ./gradlew build --no-daemon 2>&1 | grep -E 'error|warning:|BUILD' | head -80
+          ./gradlew build --no-daemon 2>&1 | grep -E -A2 'error:|BUILD' | head -150 || true
