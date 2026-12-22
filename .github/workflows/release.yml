@@ -71,12 +71,16 @@ jobs:
       - name: Upload to CurseForge
         if: env.CF_TOKEN != ''
         env:
-          CF_PROJECT: ${{ vars.CURSEFORGE_PROJECT_ID }}
+          CF_PROJECT: ${{ vars.CURSEFORGE_PROJECT_ID || secrets.CURSEFORGE_PROJECT_ID }}
           MC: ${{ steps.info.outputs.mc }}
           VERSION: ${{ steps.info.outputs.version }}
           JAR: ${{ steps.info.outputs.jar }}
         run: |
           set -euo pipefail
+          if ! [[ "$CF_PROJECT" =~ ^[0-9]+$ ]]; then
+            echo "::error::CURSEFORGE_PROJECT_ID is missing or not a number. Add it under Settings > Secrets and variables > Actions > Variables."
+            exit 1
+          fi
           api=https://minecraft.curseforge.com/api
           curl -sSf -H "X-Api-Token: $CF_TOKEN" "$api/game/version-types" > types.json
           curl -sSf -H "X-Api-Token: $CF_TOKEN" "$api/game/versions" > versions.json
@@ -102,17 +106,25 @@ jobs:
               {slug: "cyclops-core", type: "optionalDependency"} ] } }' > cf.json
           curl -sS --fail-with-body -H "X-Api-Token: $CF_TOKEN" \
             -F "metadata=<cf.json;type=application/json" -F "file=@$JAR" \
-            "$api/projects/$CF_PROJECT/upload-file"
+            "$api/projects/$CF_PROJECT/upload-file" | tee cf-response.json
+          echo
+          # A redirect or HTML page also returns success, so require the new file's id.
+          jq -e '.id' cf-response.json > /dev/null || { echo "::error::CurseForge did not return a file id"; exit 1; }
+          echo "Uploaded CurseForge file $(jq .id cf-response.json)"
 
       - name: Upload to Modrinth
         if: env.MR_TOKEN != ''
         env:
-          MR_PROJECT: ${{ vars.MODRINTH_PROJECT_ID }}
+          MR_PROJECT: ${{ vars.MODRINTH_PROJECT_ID || secrets.MODRINTH_PROJECT_ID }}
           MC: ${{ steps.info.outputs.mc }}
           VERSION: ${{ steps.info.outputs.version }}
           JAR: ${{ steps.info.outputs.jar }}
         run: |
           set -euo pipefail
+          if [ -z "$MR_PROJECT" ]; then
+            echo "::error::MODRINTH_PROJECT_ID is missing. Add it under Settings > Secrets and variables > Actions > Variables."
+            exit 1
+          fi
           jq -n --rawfile log changelog.md --arg p "$MR_PROJECT" --arg v "$VERSION" --arg mc "$MC" '{
             project_id: $p, name: ("Guide Library " + $v), version_number: $v, changelog: $log,
             game_versions: [$mc], loaders: ["neoforge"], version_type: "release",
