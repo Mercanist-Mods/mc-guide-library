@@ -5,6 +5,7 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
@@ -47,6 +48,11 @@ public final class PatchouliProvider implements GuideProvider {
             }
             if (icon == null || icon.isEmpty()) {
                 icon = new ItemStack(Items.BOOK);
+            } else if (!hasItemModel(bookClass, book)) {
+                // The book names a model its mod doesn't ship as an item model definition
+                // (assets/<mod>/items/<name>.json), so Patchouli draws the missing texture.
+                // A book item without the book attached shows Patchouli's plain book instead.
+                icon = new ItemStack(icon.getItem());
             }
 
             out.add(new GuideEntry(id, Component.translatable(nameKey), Mods.displayName(id.getNamespace()), name(), icon, () -> {
@@ -58,5 +64,15 @@ public final class PatchouliProvider implements GuideProvider {
             }));
         }
         return out;
+    }
+
+    private static boolean hasItemModel(Class<?> bookClass, Object book) {
+        try {
+            Identifier model = (Identifier) bookClass.getField("model").get(book);
+            return model == null || Minecraft.getInstance().getResourceManager()
+                    .getResource(model.withPath(p -> "items/" + p + ".json")).isPresent();
+        } catch (ReflectiveOperationException ex) {
+            return true;
+        }
     }
 }

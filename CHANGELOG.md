@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.3.1
+- Patchouli books whose mod doesn't ship the book's item model (Industrial Foregoing, Modular Routers) now show Patchouli's plain book icon instead of the purple and black missing texture.
+
 ## 1.3.0
 - Adds CyclopsCore info books: EvilCraft (Origins of Darkness) and Integrated Dynamics (On the Dynamics of Integration).
 
